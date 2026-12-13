@@ -1,0 +1,68 @@
+name: Build AGIL CRAFT APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Install Cordova
+        run: npm install --global cordova@12.0.0
+
+      - name: Create Android wrapper
+        run: |
+          cordova create app com.agilcraft.game AGILCRAFT
+          cp index.html app/www/index.html
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("app/config.xml")
+          s = p.read_text()
+          s = s.replace("</widget>", '    <preference name="Orientation" value="landscape" />\n</widget>')
+          p.write_text(s)
+          PY
+          cd app
+          cordova platform add android@13.0.0
+
+      - name: Build debug APK (retry temporary Maven errors)
+        run: |
+          cd app
+          for attempt in 1 2 3; do
+            echo "Build attempt $attempt"
+            if cordova build android --debug; then
+              exit 0
+            fi
+            if [ "$attempt" -lt 3 ]; then
+              echo "Build failed; waiting before retry..."
+              sleep $((attempt * 30))
+            fi
+          done
+          exit 1
+
+      - name: Upload AGIL CRAFT APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: AGIL-CRAFT-APK
+          path: app/platforms/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
