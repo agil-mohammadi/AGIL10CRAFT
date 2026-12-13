@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#17222c"><title>AGIL CRAFT</title>
+<style>
+:root{--bg:#18232d;--panel:#243442;--panel2:#314657;--line:#52697b;--gold:#e5c46b;--text:#f4f6f7;--muted:#b9c8d2}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(--text);font-family:system-ui,Arial,sans-serif;touch-action:none}
+button,input,select{font:inherit}button{border:1px solid var(--line);border-radius:10px;background:var(--panel2);color:white;padding:10px 13px;font-weight:650;cursor:pointer}button:active{transform:scale(.97)}button.primary{background:#397b4d;border-color:#76b98b}button.warn{background:#79402f}button:disabled{opacity:.45}
+#game{position:fixed;inset:0;display:none;background:#8bc9e9}#world{width:100%;height:100%;display:block;touch-action:none}
+#topbar{position:absolute;top:8px;left:8px;right:8px;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none;gap:8px}#topbar>*{pointer-events:auto}
+.pill{background:#111c25c9;border:1px solid #ffffff35;border-radius:10px;padding:7px 10px;font-size:12px}
+#hotbar{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);display:flex;gap:4px;padding:5px;background:#101820bd;border:1px solid #ffffff55;border-radius:12px;max-width:96vw}
+.slot{width:42px;height:44px;padding:2px;display:grid;place-items:center;background:#394754d9;border:2px solid #aeb8bf;border-radius:6px;font-size:20px;position:relative}
+.slot small{position:absolute;bottom:0;right:3px;font-size:10px;text-shadow:1px 1px #000}.slot.selected{border:3px solid var(--gold);background:#69727a}
+#actions{position:absolute;bottom:76px;right:10px;display:grid;grid-template-columns:repeat(2,54px);gap:7px}
+#actions button{height:48px;padding:4px;background:#101820b9;border-color:#ffffff60;font-size:20px}
+#move{position:absolute;bottom:82px;left:12px;display:grid;grid-template-columns:repeat(3,43px);gap:4px}
+#move button{height:42px;padding:2px;background:#101820b9;border-color:#ffffff60;font-size:17px}
+#move .empty{visibility:hidden}
+#debug{position:absolute;top:58px;left:8px;white-space:pre-line;background:#0009;padding:8px;font:11px/1.45 monospace;direction:ltr;display:none;pointer-events:none}
+#toast{position:absolute;top:65px;left:50%;transform:translateX(-50%);background:#111d;color:white;padding:8px 13px;border-radius:9px;font-size:12px;opacity:0;transition:.2s;pointer-events:none}
+.screen{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:18px;background:linear-gradient(#14212b99,#14212be8),radial-gradient(ellipse at 50% 30%,#54865a,#17232e 70%);z-index:5;overflow:auto}
+.card{width:min(560px,100%);max-height:94vh;overflow:auto;background:#1e2d39f2;border:1px solid #738899;border-radius:18px;padding:20px;box-shadow:0 20px 70px #0008}
+.logo{text-align:center;font-size:clamp(29px,8vw,48px);font-weight:1000;letter-spacing:1px;color:#e8c66c;text-shadow:3px 4px #654c27;margin:5px 0}
+.subtitle{text-align:center;color:#c3d0d8;margin:0 0 20px;font-size:13px}
+.menu{display:grid;gap:10px}.menu button{padding:13px;font-size:15px}.row{display:flex;gap:8px;align-items:center}.row>*{flex:1}
+input,select{width:100%;padding:11px;border-radius:9px;border:1px solid var(--line);background:#111e28;color:white;margin:5px 0 12px}
+label{display:block;font-size:13px;color:#d4dfe5;margin-top:8px}
+.worlditem{display:flex;align-items:center;gap:9px;padding:10px;border:1px solid var(--line);border-radius:10px;margin:8px 0;background:#293b49}
+.worlditem .info{flex:1;font-size:13px}.worlditem small{display:block;color:var(--muted)}
+.hidden{display:none!important}.sectiontitle{font-weight:800;margin:0 0 12px;color:#f1d78d}
+#inventory{position:fixed;inset:0;background:#050a10b9;z-index:8;display:none;align-items:center;justify-content:center;padding:12px}
+#inventory .card{max-width:480px}
+#invgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:10px 0}
+.invslot{min-height:53px;display:grid;place-items:center;background:#354958;border:1px solid #8293a0;border-radius:7px;font-size:21px;position:relative}
+.invslot small{position:absolute;bottom:1px;right:4px;font-size:10px}
+#invhint{font-size:11px;color:var(--muted);text-align:center}
+@media(min-width:700px){#actions{right:25px;bottom:25px}#move{left:25px;bottom:25px}#hotbar{bottom:15px}}
+</style>
+</head>
+<body>
+<div id="game">
+ <canvas id="world"></canvas>
+ <div id="topbar"><div class="pill" id="worldlabel">🌍 عالم جديد</div><div class="row" style="flex:0 1 auto"><button id="invbtn">🎒</button><button id="f3btn">F3</button><button id="pausebtn">Ⅱ</button></div></div>
+ <div id="debug"></div><div id="toast"></div>
+ <div id="hotbar"></div>
+ <div id="move">
+  <span class="empty"></span><button data-move="forward">▲</button><span class="empty"></span>
+  <button data-move="left">◀</button><button data-move="back">▼</button><button data-move="right">▶</button>
+ </div>
+ <div id="actions"><button id="jump">⬆</button><button id="sneak">⇩</button><button id="viewbtn">👤</button><button id="dimension">🔥</button><button id="breakbtn">⛏</button><button id="placebtn">▣</button></div>
+</div>
+
+<section class="screen" id="home">
+ <div class="card"><div class="logo">⛏ AGIL CRAFT</div><p class="subtitle" id="homeSub">اصنع عوالمك، استكشف الجبال والبحار، وابنِ ما تتخيله.</p>
+ <div class="menu"><button class="primary" id="playbtn">▶ العب</button><button id="worldsbtn">🌍 قائمة العوالم</button><button id="settingsbtn">⚙ الإعدادات / Settings</button></div>
+ <p class="subtitle" style="margin-top:18px">نسخة تطوير تجريبية 2.0</p></div>
+</section>
+
+<section class="screen hidden" id="worldmenu"><div class="card">
+ <h2 class="sectiontitle" id="worldTitle">عوالمك</h2><div id="worldlist"></div>
+ <div class="menu"><button class="primary" id="newworldbtn">＋ إنشاء عالم جديد</button><button id="worldback">رجوع</button></div>
+ </div></section>
+
+<section class="screen hidden" id="create"><div class="card">
+ <h2 class="sectiontitle" id="createTitle">إنشاء عالم جديد</h2>
+ <label id="nameLabel">اسم العالم</label><input id="worldname" value="عالمي الجديد" maxlength="24">
+ <label id="seedLabel">بذرة العالم (Seed)</label><input id="seed" placeholder="اتركه فارغاً لعالم عشوائي">
+ <label id="modeLabel">نمط اللعب</label><select id="gamemode"><option value="survival">البقاء</option><option value="creative">الإبداع</option></select>
+ <label id="sizeLabel">حجم العالم</label><select id="worldsize"><option value="small">صغير (32×32)</option><option value="medium" selected>متوسط (48×48)</option><option value="large">كبير (64×64)</option></select>
+ <div class="menu"><button class="primary" id="createconfirm">إنشاء واللعب</button><button id="createback">رجوع</button></div>
+ </div></section>
+
+<section class="screen hidden" id="settings"><div class="card">
+ <h2 class="sectiontitle">⚙ Settings / الإعدادات</h2>
+ <label id="langLabel">اللغة / Language / زبان</label><select id="language"><option value="ar">العربية</option><option value="en">English</option><option value="fa">فارسی</option></select>
+ <label id="sensLabel">حساسية الكاميرا</label><input id="sensitivity" type="range" min="2" max="12" value="6">
+ <div class="menu"><button id="settingsback">رجوع</button></div>
+ </div></section>
+
+<section class="screen hidden" id="pause"><div class="card"><h2 class="sectiontitle">⏸ إيقاف مؤقت</h2><div class="menu"><button class="primary" id="resume">متابعة</button><button id="saveexit">حفظ والخروج للقائمة</button><button id="pausehome">القائمة الرئيسية</button></div></div></section>
+
+<div id="inventory"><div class="card"><h2 class="sectiontitle" id="invTitle">🎒 المخزون</h2><div class="subtitle" id="invSub">اضغط على عنصر لنقله إلى الشريط السريع</div><div id="invgrid"></div><h3 class="sectiontitle">الشريط السريع</h3><div id="invhotbar" class="row"></div><p id="invhint">اضغط على خانة من المخزون ثم خانة من الشريط لتبديلهما.</p><div class="menu"><button id="invclose">إغلاق</button></div></div></div>
+
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+const $=id=>document.getElementById(id);
+let lang='ar',renderer,scene,camera,clock,player,worldData=null,currentWorld=null,worldObjects=[],blocks=[],selectedSlot=0,viewThird=true,fly=false,sneak=false,debug=false,day=1,playSeconds=0,seedNum=1,worldSize=48,dimension='overworld',gameMode='survival',velocityY=0,move={forward:false,back:false,left:false,right:false},yaw=0,pitch=0,selectedInv=null,inv=[{id:'grass',n:64},{id:'dirt',n:64},{id:'stone',n:64},{id:'wood',n:32},{id:'sand',n:32},{id:'diamond',n:8},{id:'torch',n:16},{id:'planks',n:32},{id:'obsidian',n:12},{id:'lava',n:8}],hotbar=[0,1,2,3,4,5,6,7,8];
+const names={ar:{play:'▶ العب',worlds:'🌍 قائمة العوالم',settings:'⚙ الإعدادات',create:'إنشاء عالم جديد',survival:'البقاء',creative:'الإبداع',world:'العالم',new:'عالم جديد',back:'رجوع',home:'القائمة الرئيسية',resume:'متابعة',save:'حفظ والخروج للقائمة',inv:'🎒 المخزون',seed:'بذرة العالم',name:'اسم العالم',size:'حجم العالم',lang:'اللغة',createplay:'إنشاء واللعب',empty:'لا توجد عوالم بعد. أنشئ عالمك الأول!'},en:{play:'▶ Play',worlds:'🌍 Worlds',settings:'⚙ Settings',create:'Create New World',survival:'Survival',creative:'Creative',world:'World',new:'New World',back:'Back',home:'Main Menu',resume:'Resume',save:'Save & Exit',inv:'🎒 Inventory',seed:'World Seed',name:'World Name',size:'World Size',lang:'Language',createplay:'Create & Play',empty:'No worlds yet. Create your first world!'},fa:{play:'▶ بازی',worlds:'🌍 جهان‌ها',settings:'⚙ تنظیمات',create:'ساخت جهان جدید',survival:'بقا',creative:'خلاقانه',world:'جهان',new:'جهان جدید',back:'بازگشت',home:'منوی اصلی',resume:'ادامه',save:'ذخیره و خروج',inv:'🎒 کوله‌پشتی',seed:'بذر جهان',name:'نام جهان',size:'اندازه جهان',lang:'زبان',createplay:'ساخت و بازی',empty:'هنوز جهانی وجود ندارد. اولین جهان را بساز!'}};
+function tr(k){return names[lang][k]||k}
+function setLang(v){lang=v;document.documentElement.lang=v;document.documentElement.dir=v==='en'?'ltr':'rtl';$('playbtn').textContent=tr('play');$('worldsbtn').textContent=tr('worlds');$('settingsbtn').textContent=tr('settings');$('createTitle').textContent=tr('create');$('nameLabel').textContent=tr('name');$('seedLabel').textContent=tr('seed');$('sizeLabel').textContent=tr('size');$('modeLabel').textContent=tr('world');$('createconfirm').textContent=tr('createplay');$('worldback').textContent=tr('back');$('createback').textContent=tr('back');$('settingsback').textContent=tr('back');$('invTitle').textContent=tr('inv');$('resume').textContent=tr('resume');$('saveexit').textContent=tr('save');$('pausehome').textContent=tr('home');renderWorlds()}
+$('language').onchange=e=>setLang(e.target.value);
+function show(id){document.querySelectorAll('.screen').forEach(x=>x.classList.add('hidden'));if(id)$ (id).classList.remove('hidden')}
+function toast(t){$('toast').textContent=t;$('toast').style.opacity=1;clearTimeout(toast.timer);toast.timer=setTimeout(()=>$('toast').style.opacity=0,1800)}
+function saveList(){return JSON.parse(localStorage.getItem('agil_worlds')||'[]')}
+function storeWorld(){if(!currentWorld)return;let list=saveList(),w=list.find(x=>x.id===currentWorld.id);if(!w){w={...currentWorld};list.push(w)}w.lastPlayed=Date.now();localStorage.setItem('agil_worlds',JSON.stringify(list))}
+function renderWorlds(){let list=saveList();$('worldlist').innerHTML='';if(!list.length){$('worldlist').innerHTML='<p class="subtitle">'+tr('empty')+'</p>';return}list.forEach(w=>{let el=document.createElement('div');el.className='worlditem';el.innerHTML=`<div style="font-size:25px">🌄</div><div class="info"><b></b><small></small></div><button>دخول</button><button class="warn">×</button>`;el.querySelector('b').textContent=w.name;el.querySelector('small').textContent=`Seed: ${w.seed} · ${w.mode} · ${w.dimension||'Overworld'}`;el.querySelectorAll('button')[0].onclick=()=>startWorld(w);el.querySelectorAll('button')[1].onclick=()=>{localStorage.setItem('agil_worlds',JSON.stringify(saveList().filter(a=>a.id!==w.id)));renderWorlds()};$('worldlist').append(el)})}
+function init3d(){if(renderer)return;renderer=new THREE.WebGLRenderer({canvas:$('world'),antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;scene=new THREE.Scene();scene.background=new THREE.Color(0x87ceeb);scene.fog=new THREE.Fog(0x87ceeb,35,105);camera=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,.1,180);clock=new THREE.Clock();scene.add(new THREE.HemisphereLight(0xcceaff,0x566044,2));let sun=new THREE.DirectionalLight(0xfff0d0,2.1);sun.position.set(25,45,20);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);scene.add(sun);window.addEventListener('resize',()=>{if(!renderer)return;camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)})}
+function clearWorld(){for(let o of worldObjects)scene.remove(o);worldObjects=[];blocks=[]}
+function add(o){scene.add(o);worldObjects.push(o);return o}
+function seeded(seed){let s=seed>>>0;return()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296}}
+function mat(color){return new THREE.MeshStandardMaterial({color,roughness:.92})}
+const mats={grass:mat(0x5ca447),dirt:mat(0x80502e),stone:mat(0x858b90),sand:mat(0xdacb82),wood:mat(0x80512d),leaves:mat(0x286d36),water:new THREE.MeshStandardMaterial({color:0x287fba,transparent:true,opacity:.72}),lava:mat(0xff5b13),snow:mat(0xe7f0f3),nether:mat(0x5b1715),obsidian:mat(0x21162f)};
+const cubeGeo=new THREE.BoxGeometry(1,1,1);
+function terrainHeight(x,z,r){let hills=Math.sin(x*.17+r())*2+Math.cos(z*.13+r())*2+Math.sin((x+z)*.075)*5;let ridge=Math.max(0,Math.sin(x*.09+z*.12))*8;return Math.max(1,Math.floor(4+hills+ridge))}
+function makeTree(x,y,z,r){let trunk=new THREE.Mesh(new THREE.BoxGeometry(.8,3,.8),mats.wood);trunk.position.set(x,y+1.5,z);trunk.castShadow=true;add(trunk);for(let dx=-1;dx<=1;dx++)for(let dz=-1;dz<=1;dz++)for(let dy=0;dy<3;dy++){if(Math.abs(dx)+Math.abs(dz)+dy<5&&r()>.12){let leaf=new THREE.Mesh(cubeGeo,mats.leaves);leaf.position.set(x+dx,y+3+dy,z+dz);leaf.castShadow=true;add(leaf)}}}
+function buildTerrain(w){clearWorld();let rand=seeded(Number(w.seed)||1),size=Number(w.size)||48;worldSize=size;let hmap=[];for(let x=0;x<size;x++){hmap[x]=[];for(let z=0;z<size;z++){let h=terrainHeight(x,z,rand);hmap[x][z]=h;let beach=h<=3;let top=beach?mats.sand:(h>10?mats.snow:mats.grass);let ground=new THREE.Mesh(cubeGeo,top);ground.position.set(x-size/2,h-.5,z-size/2);ground.receiveShadow=true;add(ground);let sub=new THREE.Mesh(cubeGeo,mats.dirt);sub.position.set(x-size/2,h-1.5,z-size/2);add(sub);if(h>4){let rock=new THREE.Mesh(cubeGeo,mats.stone);rock.position.set(x-size/2,h-2.5,z-size/2);add(rock)}if(rand()<.025&&h>4&&x>2&&z>2)makeTree(x-size/2,h,z-size/2,rand);}}
+ // lakes and sea surface
+ let water=new THREE.Mesh(new THREE.PlaneGeometry(size+8,size+8),mats.water);water.rotation.x=-Math.PI/2;water.position.y=3.05;water.position.x=0;water.position.z=0;add(water);
+ // lava ravine/volcanic pool
+ for(let i=0;i<3;i++){let x=(rand()-.5)*size*.7,z=(rand()-.5)*size*.7;let pool=new THREE.Mesh(new THREE.CircleGeometry(2+rand()*2,12),mats.lava);pool.rotation.x=-Math.PI/2;pool.position.set(x,4.1,z);add(pool)}
+}
+function makeSteve(){let group=new THREE.Group(),skin=mat(0xc68b62),shirt=mat(0x2875b9),pants=mat(0x263e83),hair=mat(0x493326);function part(w,h,d,m,x,y,z){let o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=true;group.add(o);return o}
+let body=part(.85,1.1,.42,shirt,0,1.55,0),head=part(.72,.72,.72,skin,0,2.48,0);part(.74,.2,.74,hair,0,2.86,0);let la=new THREE.Group();la.position.set(-.55,2,0);group.add(la);let larm=new THREE.Mesh(new THREE.BoxGeometry(.28,.95,.3),shirt);larm.position.y=-.45;la.add(larm);let ra=new THREE.Group();ra.position.set(.55,2,0);group.add(ra);let rarm=new THREE.Mesh(new THREE.BoxGeometry(.28,.95,.3),shirt);rarm.position.y=-.45;ra.add(rarm);let ll=new THREE.Group();ll.position.set(-.23,1,0);group.add(ll);let lLeg=new THREE.Mesh(new THREE.BoxGeometry(.34,1,.36),pants);lLeg.position.y=-.5;ll.add(lLeg);let rl=new THREE.Group();rl.position.set(.23,1,0);group.add(rl);let rLeg=new THREE.Mesh(new THREE.BoxGeometry(.34,1,.36),pants);rLeg.position.y=-.5;rl.add(rLeg);group.userData={la,ra,ll,rl};add(group);return group}
+function startWorld(w){currentWorld=w;seedNum=Number(w.seed)||1;gameMode=w.mode||'survival';dimension=w.dimension||'overworld';init3d();buildTerrain(w);if(player)scene.remove(player);player=makeSteve();player.position.set(0,5,0);viewThird=true;fly=false;velocityY=0;day=1;playSeconds=0;$('worldlabel').textContent='🌍 '+w.name+' · '+(dimension==='nether'?'النذر':'العالم العادي');$('game').style.display='block';show(null);updateHotbar();clock.start();animate();toast('مرحباً بك في AGIL CRAFT!')}
+function switchDimension(){if(!currentWorld)return;dimension=dimension==='overworld'?'nether':'overworld';currentWorld.dimension=dimension;let bg=dimension==='nether'?0x381313:0x87ceeb;scene.background=new THREE.Color(bg);scene.fog.color=new THREE.Color(bg);clearWorld();if(dimension==='nether'){let floor=new THREE.Mesh(new THREE.PlaneGeometry(worldSize,worldSize),mats.nether);floor.rotation.x=-Math.PI/2;floor.position.y=0;add(floor);for(let i=0;i<90;i++){let x=(Math.random()-.5)*worldSize,z=(Math.random()-.5)*worldSize,y=1+Math.random()*12;let rock=new THREE.Mesh(cubeGeo,Math.random()>.7?mats.lava:mats.nether);rock.position.set(x,y,z);add(rock)}for(let i=0;i<8;i++){let l=new THREE.PointLight(0xff4a12,3,14);l.position.set((Math.random()-.5)*worldSize,4,(Math.random()-.5)*worldSize);add(l)}}else buildTerrain(currentWorld);player.position.set(0,5,0);$('worldlabel').textContent='🌍 '+currentWorld.name+' · '+(dimension==='nether'?'النذر':'العالم العادي');toast(dimension==='nether'?'دخلت عالم النذر!':'عدت إلى العالم العادي.')}
+let lastJump=0,lastSneak=0;function jump(){let now=Date.now();if(now-lastJump<380){fly=!fly;velocityY=0;toast(fly?'وضع الطيران مفعّل':'وضع الطيران متوقف')}else if(!fly)velocityY=7;lastJump=now}
+function crouch(){let now=Date.now();if(now-lastSneak<380){fly=false;toast('تم إيقاف الطيران')}sneak=!sneak;lastSneak=now;toast(sneak?'انحناء':'وقوف')}
+function animate(){if($('game').style.display==='none')return;requestAnimationFrame(animate);let dt=Math.min(clock.getDelta(),.05);playSeconds+=dt;if(playSeconds>240){day++;playSeconds=0}let speed=(sneak?2:5)*dt,dx=0,dz=0;if(move.forward)dz-=speed;if(move.back)dz+=speed;if(move.left)dx-=speed;if(move.right)dx+=speed;let c=Math.cos(yaw),s=Math.sin(yaw);player.position.x+=dx*c+dz*s;player.position.z+=dz*c-dx*s;if(fly){if(move.forward)player.position.y+=speed*1.6}else{velocityY-=18*dt;player.position.y+=velocityY*dt;if(player.position.y<4){player.position.y=4;velocityY=0}}let moving=dx||dz;let t=clock.elapsedTime;let ud=player.userData;ud.la.rotation.x=moving?Math.sin(t*9)*.65:0;ud.ra.rotation.x=moving?-Math.sin(t*9)*.65:0;ud.ll.rotation.x=moving?-Math.sin(t*9)*.65:0;ud.rl.rotation.x=moving?Math.sin(t*9)*.65:0;player.rotation.y=yaw;let target=new THREE.Vector3(player.position.x,player.position.y+(viewThird?1.6:2.2),player.position.z);if(viewThird){let off=new THREE.Vector3(0,3.2,6.5).applyAxisAngle(new THREE.Vector3(0,1,0),yaw);camera.position.lerp(target.clone().add(off),.14);camera.lookAt(target)}else{camera.position.copy(target);camera.rotation.order='YXZ';camera.rotation.y=yaw;camera.rotation.x=pitch}let sun=scene.children.find(o=>o.isDirectionalLight);if(sun){let phase=(playSeconds/240)*Math.PI*2;sun.position.set(Math.cos(phase)*30,Math.max(8,Math.sin(phase)*35),20)}renderer.render(scene,camera);if(debug){$('debug').style.display='block';$('debug').textContent=`AGIL CRAFT 2.0\nFPS: ${Math.round(1/Math.max(dt,.001))}\nXYZ: ${player.position.x.toFixed(1)} / ${player.position.y.toFixed(1)} / ${player.position.z.toFixed(1)}\nDay: ${day}\nTime played: ${Math.floor(playSeconds)}s\nMode: ${gameMode}\nDimension: ${dimension}\nSeed: ${seedNum}`} }
+function updateHotbar(){let icons=['🟩','🟫','🪨','🪵','🟨','💎','🔥','🪚','⬛'];$('hotbar').innerHTML='';hotbar.forEach((v,i)=>{let b=document.createElement('button');b.className='slot'+(i===selectedSlot?' selected':'');b.textContent=icons[v%icons.length];b.onclick=()=>{selectedSlot=i;updateHotbar()};$('hotbar').append(b)})}
+function openInventory(){renderInv();$('inventory').style.display='flex'}
+function renderInv(){let grid=$('invgrid');grid.innerHTML='';let icons={grass:'🟩',dirt:'🟫',stone:'🪨',wood:'🪵',sand:'🟨',diamond:'💎',torch:'🔥',planks:'🪚',obsidian:'⬛',lava:'🌋'};inv.forEach((it,i)=>{let b=document.createElement('button');b.className='invslot';b.innerHTML=icons[it.id]+'<small>'+it.n+'</small>';b.onclick=()=>{selectedInv=i;grid.querySelectorAll('button').forEach(x=>x.style.outline='');b.style.outline='3px solid #e5c46b'};grid.append(b)});let hb=$('invhotbar');hb.innerHTML='';hotbar.forEach((v,i)=>{let b=document.createElement('button');b.className='slot';b.textContent=icons[inv[v]?.id]||'⬜';b.onclick=()=>{if(selectedInv!==null){let old=hotbar[i];hotbar[i]=selectedInv;selectedInv=old<inv.length?old:null;renderInv();updateHotbar()}};hb.append(b)})}
+function createFromForm(){let name=$('worldname').value.trim()||'AGIL World',seed=$('seed').value.trim()||String(Math.floor(Math.random()*999999999)),mode=$('gamemode').value,size=$('worldsize').value==='small'?32:$('worldsize').value==='large'?64:48;let w={id:crypto.randomUUID(),name,seed:Number(seed)||hash(seed),mode,size,dimension:'overworld',created:Date.now()};let list=saveList();list.push(w);localStorage.setItem('agil_worlds',JSON.stringify(list));startWorld(w)}
+function hash(s){let h=0;for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))|0;return Math.abs(h)||1}
+$('playbtn').onclick=()=>{renderWorlds();show('worldmenu')};$('worldsbtn').onclick=()=>{renderWorlds();show('worldmenu')};$('settingsbtn').onclick=()=>show('settings');$('worldback').onclick=()=>show('home');$('newworldbtn').onclick=()=>show('create');$('createback').onclick=()=>show('worldmenu');$('createconfirm').onclick=createFromForm;$('settingsback').onclick=()=>show('home');$('pausebtn').onclick=()=>show('pause');$('resume').onclick=()=>show(null);$('saveexit').onclick=()=>{storeWorld();$('game').style.display='none';renderWorlds();show('worldmenu')};$('pausehome').onclick=()=>{storeWorld();$('game').style.display='none';show('home')};$('invbtn').onclick=openInventory;$('invclose').onclick=()=>$('inventory').style.display='none';$('f3btn').onclick=()=>{debug=!debug;$('debug').style.display=debug?'block':'none'};$('viewbtn').onclick=()=>{viewThird=!viewThird;toast(viewThird?'منظور الشخص الثالث':'منظور الشخص الأول')};$('jump').onclick=jump;$('sneak').onclick=crouch;$('dimension').onclick=switchDimension;$('breakbtn').onclick=()=>toast('اختر مكعباً قريباً ثم استخدم زر التكسير (قيد التطوير)');$('placebtn').onclick=()=>toast('وضع المكعبات في العالم قيد التطوير');
+document.querySelectorAll('[data-move]').forEach(b=>{let k=b.dataset.move;b.addEventListener('pointerdown',e=>{e.preventDefault();move[k]=true});['pointerup','pointercancel','pointerleave'].forEach(ev=>b.addEventListener(ev,()=>move[k]=false))});
+window.addEventListener('keydown',e=>{if(e.key==='F3'){e.preventDefault();debug=!debug;$('debug').style.display=debug?'block':'none'}if(e.key===' '){e.preventDefault();jump()}if(e.key==='Shift')crouch();if(e.key==='w'||e.key==='ArrowUp')move.forward=true;if(e.key==='s'||e.key==='ArrowDown')move.back=true;if(e.key==='a'||e.key==='ArrowLeft')move.left=true;if(e.key==='d'||e.key==='ArrowRight')move.right=true;if(e.key==='Escape')show('pause')});
+window.addEventListener('keyup',e=>{if(['w','ArrowUp'].includes(e.key))move.forward=false;if(['s','ArrowDown'].includes(e.key))move.back=false;if(['a','ArrowLeft'].includes(e.key))move.left=false;if(['d','ArrowRight'].includes(e.key))move.right=false});
+let touchX=null; $('world').addEventListener('pointerdown',e=>{touchX={x:e.clientX,y:e.clientY}});$('world').addEventListener('pointermove',e=>{if(touchX&&e.buttons){let dx=e.clientX-touchX.x,dy=e.clientY-touchX.y;yaw-=dx*.006;pitch=Math.max(-1.1,Math.min(1.1,pitch-dy*.004));touchX={x:e.clientX,y:e.clientY}}});$('world').addEventListener('pointerup',()=>touchX=null);
+setLang('ar');renderWorlds();
+</script>
+</body></html>
